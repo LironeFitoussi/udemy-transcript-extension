@@ -33,6 +33,7 @@ VERSION HISTORY
 
 v1.0.2 (latest)
 • Fixed the optional metadata showing the course name as the lesson name, and "Unknown Course" as the course name, after a Udemy page change
+• The lesson name now includes its number, its section and its place in the section
 
 v1.0.1
 • Fixed a bug where navigating between lectures without a full page reload (Udemy's SPA routing) caused the copy button to fetch the wrong lesson's transcript
