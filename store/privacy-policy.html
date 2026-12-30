@@ -18,19 +18,19 @@
 </head>
 <body>
   <h1>Privacy Policy — Udemy Transcript Copier</h1>
-  <p><strong>Last updated: March 2026</strong></p>
+  <p><strong>Last updated: December 2026</strong></p>
 
   <h2>Summary</h2>
-  <p>Udemy Transcript Copier does not collect, store, or transmit any personal data. It operates entirely on your local device.</p>
+  <p>Udemy Transcript Copier does not collect, store, or send any personal data to the developer or to third parties. Transcripts are processed on your device.</p>
 
   <h2>Data Collection</h2>
   <p>This extension collects <strong>no data</strong> of any kind. Specifically:</p>
   <ul>
-    <li>No transcript content is stored or sent anywhere</li>
+    <li>No transcript content is stored or sent anywhere; it goes only to your clipboard</li>
     <li>No usage analytics or telemetry are collected</li>
     <li>No personal information (name, email, account details) is accessed</li>
-    <li>No cookies are set or read</li>
-    <li>No network requests are made by this extension</li>
+    <li>No cookies are set or read by the extension</li>
+    <li>The only network requests go to Udemy (its API and its caption files), to fetch the lesson you are watching. Your browser sends your existing Udemy session with the API requests, as it does when you use the site</li>
   </ul>
 
   <h2>Permissions Used</h2>
@@ -39,7 +39,6 @@
       <tr><th>Permission</th><th>Purpose</th></tr>
     </thead>
     <tbody>
-      <tr><td><code>clipboard-write</code></td><td>Write transcript text to your clipboard when you click the copy button</td></tr>
       <tr><td><code>storage</code></td><td>Save your copy format preference (plain/markdown/JSON) locally in Chrome</td></tr>
       <tr><td><code>host_permissions</code> for <code>udemy.com</code></td><td>Inject the copy button into Udemy lecture pages</td></tr>
     </tbody>

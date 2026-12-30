@@ -89,3 +89,8 @@ test('without an API title the numbered sidebar title is used', () => {
   const page = load({ elements: { [SIDEBAR]: '12. Sidebar Lesson' } });
   assert.strictEqual(page.getMetadata(null).lessonTitle, '12. Sidebar Lesson');
 });
+
+test('the manifest asks only for the storage permission', () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'));
+  assert.deepStrictEqual(manifest.permissions, ['storage']);
+});
