@@ -1,8 +1,8 @@
 # Releasing
 
 Every pull request runs the tests and builds the ZIP (`.github/workflows/ci.yml`).
-Pushing a tag `vX.Y.Z` runs `release.yml`: tests, ZIP, GitHub release, and, once
-configured, upload and submission to the Chrome Web Store.
+Merging sends nothing to the store. A release starts only when you run the
+**Release** workflow.
 
 ## One-time setup
 
@@ -28,12 +28,12 @@ Actions tab. It only reads, and shows the published and submitted versions.
 
 ## Each release
 
-1. Raise `version` in `manifest.json` and merge to `main`.
-2. Tag that commit and push the tag:
+In GitHub: **Actions** > **Release** > **Run workflow** (branch `main`), pick
+`patch`, `minor` or `major`, and run. It raises the version in `manifest.json`,
+pushes that commit to `main`, builds the ZIP, submits it for Google's review,
+then creates the tag and GitHub release. Do not edit the version or push tags by
+hand.
 
-   ```bash
-   git checkout main && git pull
-   git tag v1.0.3 && git push origin v1.0.3
-   ```
-
-A pushed tag submits the version for Google's review.
+If the run fails after the version commit (for example the store refuses an
+upload while the previous version is still in review), fix the cause and run it
+again with `none`, which submits the current version without raising it.

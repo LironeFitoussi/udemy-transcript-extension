@@ -118,13 +118,7 @@ Full privacy policy: [store/privacy-policy.html](store/privacy-policy.html)
 
 ## Publishing to Chrome Web Store
 
-1. Create a ZIP of: `manifest.json`, `content.js`, `styles.css`, `popup.html`, `popup.js`, `icons/`
-2. Go to the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole)
-3. **New Item** → upload ZIP
-4. Use the description from [store/description.txt](store/description.txt)
-5. Host [store/privacy-policy.html](store/privacy-policy.html) publicly and paste its URL
-6. Add at least one 1280×800 screenshot of the button in the player
-7. Submit for review (~1–3 business days)
+Releases are one click in GitHub Actions. See [store/RELEASING.md](store/RELEASING.md).
 
 ---
 

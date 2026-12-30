@@ -1,14 +1,23 @@
 name: Release
 
+# One-click release: Actions tab > Release > Run workflow.
 on:
-  push:
-    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version part to raise ("none" retries the current version)
+        type: choice
+        options: [patch, minor, major, none]
+        default: patch
 
 permissions:
   contents: write
 
+concurrency: release
+
 jobs:
   release:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -16,22 +25,30 @@ jobs:
         with:
           node-version: 22
       - run: node --test
-      - name: Check that the tag matches manifest.json
-        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./manifest.json').version")"
-      - name: Build ZIP
-        run: bash scripts/build-zip.sh "udemy-transcript-copier-$GITHUB_REF_NAME.zip"
-      - name: Create GitHub release
+      - name: Raise the version and push it to main
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" udemy-transcript-copier-*.zip --generate-notes
+          BUMP: ${{ inputs.bump }}
+        run: |
+          if [ "$BUMP" != "none" ]; then
+            version=$(node scripts/bump-version.js "$BUMP")
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -am "Release v$version"
+            git push origin HEAD:main
+          fi
+          echo "TAG=v$(node -p "require('./manifest.json').version")" >> "$GITHUB_ENV"
+      - name: Build ZIP
+        run: bash scripts/build-zip.sh "udemy-transcript-copier-$TAG.zip"
       - name: Submit to the Chrome Web Store
         env:
           CWS_SERVICE_ACCOUNT_KEY: ${{ secrets.CWS_SERVICE_ACCOUNT_KEY }}
           CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
           CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID }}
+        run: node scripts/publish-store.js "udemy-transcript-copier-$TAG.zip"
+      # Last, so a tag exists only for a version the store accepted.
+      - name: Tag and create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -z "$CWS_SERVICE_ACCOUNT_KEY" ]; then
-            echo "::warning::Store not configured, nothing was uploaded. See store/RELEASING.md"
-            exit 0
-          fi
-          node scripts/publish-store.js "udemy-transcript-copier-$GITHUB_REF_NAME.zip"
+          gh release create "$TAG" "udemy-transcript-copier-$TAG.zip" \
+            --target "$(git rev-parse HEAD)" --generate-notes
