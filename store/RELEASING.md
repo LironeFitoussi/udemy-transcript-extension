@@ -26,14 +26,29 @@ Never commit the key file.
 To check the connection, run the **Check store connection** workflow in the
 Actions tab. It only reads, and shows the published and submitted versions.
 
+## Naming rules
+
+- PR title: `type(scope): description`, scope optional. CI checks it.
+- Branch: `type/short-description`, for example `fix/popup-save` (`claude/...`
+  is also allowed). CI checks it.
+- Merge with **Squash and merge**, so the PR title becomes the commit on `main`.
+
+| Type | Version increment |
+|------|-------------------|
+| `feat` | minor |
+| `fix`, `perf` | patch |
+| `!` after the type, or a `BREAKING CHANGE:` footer | major |
+| `refactor`, `docs`, `test`, `chore`, `ci`, `build`, `style` | none |
+
 ## Each release
 
-In GitHub: **Actions** > **Release** > **Run workflow** (branch `main`), pick
-`patch`, `minor` or `major`, and run. It raises the version in `manifest.json`,
-pushes that commit to `main`, builds the ZIP, submits it for Google's review,
-then creates the tag and GitHub release. Do not edit the version or push tags by
-hand.
+In GitHub: **Actions** > **Release** > **Run workflow** (branch `main`). It works
+out the version from the commits since the last `v*` tag, puts it in the ZIP,
+submits it for Google's review, then creates the tag and GitHub release. If
+nothing needs a release, it does nothing.
 
-If the run fails after the version commit (for example the store refuses an
-upload while the previous version is still in review), fix the cause and run it
-again with `none`, which submits the current version without raising it.
+The released version is the Git tag. `version` in `manifest.json` in the
+repository is not updated, so do not edit it or push tags by hand.
+
+If the store refuses an upload (for example while the previous version is still
+in review), no tag is created. Run the workflow again later.

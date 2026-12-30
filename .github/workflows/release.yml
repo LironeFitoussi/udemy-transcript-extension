@@ -1,14 +1,9 @@
 name: Release
 
-# One-click release: Actions tab > Release > Run workflow.
+# One click: Actions tab > Release > Run workflow. The version comes from the
+# commit messages since the last release.
 on:
   workflow_dispatch:
-    inputs:
-      bump:
-        description: Version part to raise ("none" retries the current version)
-        type: choice
-        options: [patch, minor, major, none]
-        default: patch
 
 permissions:
   contents: write
@@ -21,25 +16,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # all commits and tags
       - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: node --test
-      - name: Raise the version and push it to main
-        env:
-          BUMP: ${{ inputs.bump }}
+      - name: Work out the version
         run: |
-          if [ "$BUMP" != "none" ]; then
-            version=$(node scripts/bump-version.js "$BUMP")
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -am "Release v$version"
-            git push origin HEAD:main
+          version=$(node scripts/bump-version.js)
+          if [ -z "$version" ]; then
+            echo "::notice::Nothing to release: no feat, fix, perf or breaking change since the last tag."
+          else
+            echo "TAG=v$version" >> "$GITHUB_ENV"
           fi
-          echo "TAG=v$(node -p "require('./manifest.json').version")" >> "$GITHUB_ENV"
       - name: Build ZIP
+        if: env.TAG != ''
         run: bash scripts/build-zip.sh "udemy-transcript-copier-$TAG.zip"
       - name: Submit to the Chrome Web Store
+        if: env.TAG != ''
         env:
           CWS_SERVICE_ACCOUNT_KEY: ${{ secrets.CWS_SERVICE_ACCOUNT_KEY }}
           CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
@@ -47,8 +42,9 @@ jobs:
         run: node scripts/publish-store.js "udemy-transcript-copier-$TAG.zip"
       # Last, so a tag exists only for a version the store accepted.
       - name: Tag and create the GitHub release
+        if: env.TAG != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$TAG" "udemy-transcript-copier-$TAG.zip" \
-            --target "$(git rev-parse HEAD)" --generate-notes
+            --target "$GITHUB_SHA" --generate-notes
