@@ -108,7 +108,7 @@ async function fetchTranscriptFromApi() {
   }
 
   // Step 1: get the captions array for this lecture
-  const apiUrl = `https://www.udemy.com/api-2.0/users/me/subscribed-courses/${courseId}/lectures/${lectureId}/?fields[lecture]=title,asset&fields[asset]=captions&page_size=100`;
+  const apiUrl = `https://www.udemy.com/api-2.0/users/me/subscribed-courses/${courseId}/lectures/${lectureId}/?fields[lecture]=title,object_index,asset&fields[asset]=captions&page_size=100`;
 
   let captionsArr;
   try {
@@ -119,7 +119,10 @@ async function fetchTranscriptFromApi() {
     }
     const data = await res.json();
     captionsArr = data?.asset?.captions;
-    lessonTitle = data?.title || null;
+    if (data?.title) {
+      // Number it like the curriculum sidebar does: "12. Title"
+      lessonTitle = data.object_index ? `${data.object_index}. ${data.title}` : data.title;
+    }
   } catch (err) {
     console.warn('[UTC] Lecture API fetch failed', err);
     return result();
@@ -177,9 +180,7 @@ function getTranscriptFromDom() {
  * @returns {{ lessonTitle: string, courseTitle: string, timestamp: string }}
  */
 function getMetadata(apiLessonTitle) {
-  const sidebarTitle = document.querySelector(CONFIG.CURRENT_LESSON_SELECTOR)?.innerText
-    ?.trim()
-    .replace(/^\d+\.\s*/, ''); // drop the "12. " numbering, the API title has none
+  const sidebarTitle = document.querySelector(CONFIG.CURRENT_LESSON_SELECTOR)?.innerText?.trim();
   const lessonTitle = apiLessonTitle || sidebarTitle || 'Unknown Lesson';
   const courseTitle = document.querySelector(CONFIG.COURSE_TITLE_SELECTOR)?.innerText?.trim() || 'Unknown Course';
   const timestamp = new Date().toLocaleString();
