@@ -6,8 +6,6 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '17 * * * *'
-  push:
-    branches: [claude/project-thread-daie8y] # temporary, removed before merge
 
 permissions:
   contents: read
