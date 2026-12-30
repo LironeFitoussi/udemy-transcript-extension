@@ -14,7 +14,7 @@ FEATURES
 • Three copy formats: Plain text, Markdown, or JSON
 • Optional metadata — prepend course title, lesson name, and date
 • SPA-aware — button stays injected when navigating between lectures
-• Lightweight — no background service worker, no external requests
+• Lightweight — no background service worker, talks only to Udemy
 
 USE CASES
 • Feed transcripts into ChatGPT, Claude, or other AI tools instantly
@@ -23,10 +23,10 @@ USE CASES
 • Export to Notion, Obsidian, or any note-taking app
 
 PRIVACY
-This extension operates entirely on your device using your existing Udemy session. No transcript content, usage data, or personal information is ever transmitted anywhere. The only permissions used are clipboard access (to copy the transcript) and storage (to save your format preference).
+This extension operates entirely on your device using your existing Udemy session. It only talks to Udemy, to fetch the captions of the lesson you are watching. No transcript content, usage data, or personal information is sent to the developer or to any third party.
 
 PERMISSIONS EXPLAINED
-• clipboard-write: Required to copy the transcript text to your clipboard
+• udemy.com: Required to add the copy button to lecture pages and read their captions
 • storage: Required to remember your preferred copy format between sessions
 
 VERSION HISTORY
