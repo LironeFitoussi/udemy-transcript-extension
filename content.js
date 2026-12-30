@@ -8,6 +8,8 @@ const CONFIG = {
   TRANSCRIPT_SELECTOR: '[data-purpose="transcript-panel"]',
   CONTROL_BAR_SELECTOR: '[data-purpose="video-controls"]',
   FULLSCREEN_BTN_SELECTOR: 'button[data-purpose="theatre-mode-toggle-button"]',
+  COURSE_TITLE_SELECTOR: '[data-purpose="course-header-title"]',
+  CURRENT_LESSON_SELECTOR: 'li[aria-current="true"] [data-purpose="item-title"]',
   EXTENSION_ID: 'udemy-transcript-copier'
 };
 
@@ -90,37 +92,42 @@ function parseVtt(vtt) {
 /**
  * Fetch transcript via Udemy's API — no sidebar interaction needed.
  * Uses the browser's existing session cookies for auth.
- * @returns {Promise<string|null>}
+ * Also returns the lesson title, which the API knows even when the page does not show it.
+ * @returns {Promise<{ text: string|null, lessonTitle: string|null }>}
  */
 async function fetchTranscriptFromApi() {
+  let lessonTitle = null;
+  const result = (text = null) => ({ text, lessonTitle });
+
   const courseId = getCourseId();
   const lectureId = getLectureId();
 
   if (!courseId || !lectureId) {
     console.warn('[UTC] Could not determine courseId or lectureId', { courseId, lectureId });
-    return null;
+    return result();
   }
 
   // Step 1: get the captions array for this lecture
-  const apiUrl = `https://www.udemy.com/api-2.0/users/me/subscribed-courses/${courseId}/lectures/${lectureId}/?fields[lecture]=asset&fields[asset]=captions&page_size=100`;
+  const apiUrl = `https://www.udemy.com/api-2.0/users/me/subscribed-courses/${courseId}/lectures/${lectureId}/?fields[lecture]=title,asset&fields[asset]=captions&page_size=100`;
 
   let captionsArr;
   try {
     const res = await fetch(apiUrl, { credentials: 'include' });
     if (!res.ok) {
       console.warn('[UTC] Lecture API returned', res.status);
-      return null;
+      return result();
     }
     const data = await res.json();
     captionsArr = data?.asset?.captions;
+    lessonTitle = data?.title || null;
   } catch (err) {
     console.warn('[UTC] Lecture API fetch failed', err);
-    return null;
+    return result();
   }
 
   if (!Array.isArray(captionsArr) || captionsArr.length === 0) {
     console.warn('[UTC] No captions available for this lecture');
-    return null;
+    return result();
   }
 
   // Step 2: prefer English by locale_id or video_label, fall back to first available
@@ -131,20 +138,20 @@ async function fetchTranscriptFromApi() {
 
   const caption = captionsArr.find(isEnglish) || captionsArr[0];
 
-  if (!caption?.url) return null;
+  if (!caption?.url) return result();
 
   // Step 3: fetch the VTT file and parse it
   try {
     const vttRes = await fetch(caption.url);
     if (!vttRes.ok) {
       console.warn('[UTC] VTT fetch returned', vttRes.status);
-      return null;
+      return result();
     }
     const vttText = await vttRes.text();
-    return parseVtt(vttText) || null;
+    return result(parseVtt(vttText) || null);
   } catch (err) {
     console.warn('[UTC] VTT fetch failed', err);
-    return null;
+    return result();
   }
 }
 
@@ -164,12 +171,17 @@ function getTranscriptFromDom() {
 }
 
 /**
- * Get lesson and course metadata from the page
+ * Get lesson and course metadata. The lesson title comes from the API;
+ * the curriculum sidebar is the fallback (it is gone while the transcript panel is open).
+ * @param {string|null} apiLessonTitle
  * @returns {{ lessonTitle: string, courseTitle: string, timestamp: string }}
  */
-function getMetadata() {
-  const lessonTitle = document.querySelector('h1')?.innerText?.trim() || 'Unknown Lesson';
-  const courseTitle = document.querySelector('a[href*="/course/"]')?.innerText?.trim() || 'Unknown Course';
+function getMetadata(apiLessonTitle) {
+  const sidebarTitle = document.querySelector(CONFIG.CURRENT_LESSON_SELECTOR)?.innerText
+    ?.trim()
+    .replace(/^\d+\.\s*/, ''); // drop the "12. " numbering, the API title has none
+  const lessonTitle = apiLessonTitle || sidebarTitle || 'Unknown Lesson';
+  const courseTitle = document.querySelector(CONFIG.COURSE_TITLE_SELECTOR)?.innerText?.trim() || 'Unknown Course';
   const timestamp = new Date().toLocaleString();
   return { lessonTitle, courseTitle, timestamp };
 }
@@ -178,19 +190,20 @@ function getMetadata() {
  * Format transcript text according to user preferences
  * @param {string} text - Raw transcript text
  * @param {object} prefs - User preferences
+ * @param {string|null} [apiLessonTitle]
  * @returns {string} Formatted text
  */
-function formatTranscript(text, prefs) {
+function formatTranscript(text, prefs, apiLessonTitle) {
   let output = text;
 
   if (prefs.format === 'markdown') {
-    const meta = prefs.includeMetadata ? getMetadata() : null;
+    const meta = prefs.includeMetadata ? getMetadata(apiLessonTitle) : null;
     const heading = meta
       ? `## ${meta.lessonTitle}\n_${meta.courseTitle} — ${meta.timestamp}_\n\n`
       : '';
     output = `${heading}${text}`;
   } else if (prefs.format === 'json') {
-    const meta = getMetadata();
+    const meta = getMetadata(apiLessonTitle);
     output = JSON.stringify({
       transcript: text,
       lessonTitle: meta.lessonTitle,
@@ -200,7 +213,7 @@ function formatTranscript(text, prefs) {
   } else {
     // plain text
     if (prefs.includeMetadata) {
-      const meta = getMetadata();
+      const meta = getMetadata(apiLessonTitle);
       output = `COURSE: ${meta.courseTitle}\nLESSON: ${meta.lessonTitle}\nDATE: ${meta.timestamp}\n---\n\n${text}`;
     }
   }
@@ -301,7 +314,8 @@ async function handleCopyTranscript() {
 
   try {
     // API approach — fast, silent, no UI side effects
-    let rawText = await fetchTranscriptFromApi();
+    const { text, lessonTitle } = await fetchTranscriptFromApi();
+    let rawText = text;
 
     // DOM fallback — works if sidebar is already open
     if (!rawText) {
@@ -314,7 +328,7 @@ async function handleCopyTranscript() {
     }
 
     const prefs = await loadPrefs();
-    const formattedText = formatTranscript(rawText, prefs);
+    const formattedText = formatTranscript(rawText, prefs, lessonTitle);
     const success = await copyToClipboard(formattedText);
 
     if (success) {

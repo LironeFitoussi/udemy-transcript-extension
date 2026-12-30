@@ -31,7 +31,10 @@ PERMISSIONS EXPLAINED
 
 VERSION HISTORY
 
-v1.0.1 (latest)
+v1.0.2 (latest)
+• Fixed the optional metadata showing the course name as the lesson name, and "Unknown Course" as the course name, after a Udemy page change
+
+v1.0.1
 • Fixed a bug where navigating between lectures without a full page reload (Udemy's SPA routing) caused the copy button to fetch the wrong lesson's transcript
 • The extension now listens to URL changes in real time — when you switch to a new lecture, the button resets and re-injects itself into the updated control bar
 • Lecture ID is now read directly from the URL (always in sync with navigation) instead of relying on a DOM attribute that could lag behind
