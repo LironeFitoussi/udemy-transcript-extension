@@ -89,7 +89,7 @@ udemy-transcript-extension/
 ├── generate-icons.html    — Dev tool: generates PNG icons via canvas (not shipped)
 ├── store/
 │   ├── description.txt    — Chrome Web Store listing text
-│   └── privacy-policy.md  — Privacy policy
+│   └── privacy-policy.html — Privacy policy
 └── icons/
     ├── icon-16.png
     ├── icon-48.png
@@ -110,9 +110,9 @@ udemy-transcript-extension/
 - All processing is local — no data is sent to any server
 - Transcript text goes only to your clipboard
 - No analytics, no telemetry, no background service worker
-- Only permissions used: `clipboard-write` (copy to clipboard), `storage` (save format preference)
+- Permissions used: `storage` (save format preference) and access to `udemy.com` (add the button, fetch captions). Copying needs no extra permission
 
-Full privacy policy: [store/privacy-policy.md](store/privacy-policy.md)
+Full privacy policy: [store/privacy-policy.html](store/privacy-policy.html)
 
 ---
 
@@ -122,7 +122,7 @@ Full privacy policy: [store/privacy-policy.md](store/privacy-policy.md)
 2. Go to the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole)
 3. **New Item** → upload ZIP
 4. Use the description from [store/description.txt](store/description.txt)
-5. Host [store/privacy-policy.md](store/privacy-policy.md) publicly and paste its URL
+5. Host [store/privacy-policy.html](store/privacy-policy.html) publicly and paste its URL
 6. Add at least one 1280×800 screenshot of the button in the player
 7. Submit for review (~1–3 business days)
 
