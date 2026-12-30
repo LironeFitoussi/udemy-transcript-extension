@@ -3,8 +3,6 @@ name: Check store connection
 # Read-only: shows the versions the store has. Uploads and submits nothing.
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-daie8y] # temporary, removed before merge
 
 permissions:
   contents: read
