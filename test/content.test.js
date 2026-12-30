@@ -74,6 +74,17 @@ test('a lesson without an index keeps the bare title', async () => {
   assert.strictEqual(lessonTitle, 'API Lesson');
 });
 
+test('section position counts lectures since the section start, across pages', async () => {
+  const page = load();
+  const pages = [
+    { results: [{ _class: 'chapter', object_index: 15 }, { _class: 'lecture', id: 1 },
+      { _class: 'chapter', object_index: 16 }, { _class: 'lecture', id: 2 }], next: 'page2' },
+    { results: [{ _class: 'quiz', id: 3 }, { _class: 'lecture', id: 42 }], next: null },
+  ];
+  page.fetch = async () => ({ ok: true, json: async () => pages.shift() });
+  assert.strictEqual(await page.fetchSectionPosition(), 'Section 16, lesson 2');
+});
+
 test('without an API title the numbered sidebar title is used', () => {
   const page = load({ elements: { [SIDEBAR]: '12. Sidebar Lesson' } });
   assert.strictEqual(page.getMetadata(null).lessonTitle, '12. Sidebar Lesson');

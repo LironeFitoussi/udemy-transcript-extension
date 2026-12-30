@@ -70,6 +70,7 @@ Preferences are saved across sessions via `chrome.storage.sync`.
 - **Caption format:** WebVTT fetched from Udemy's CDN (pre-signed URL, no cookies needed)
 - **Course/lecture IDs:** Extracted from `data-module-args` on the page (stable, works on SPA navigation)
 - **Titles:** Numbered lesson title ("12. Title") comes from the same API call (the curriculum sidebar is the fallback); course title from the player header
+- **Section position:** When the title is shown, the course curriculum API adds "(Section 16, lesson 5)"
 - **Tests:** `node --test` (no dependencies)
 - **English preference:** Selects `en_US` → any `en_*` locale → `video_label` containing "English" → first available
 - **Fallback:** If the API fails, reads cue text directly from the open transcript sidebar DOM

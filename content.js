@@ -159,6 +159,47 @@ async function fetchTranscriptFromApi() {
 }
 
 /**
+ * Find where the lecture sits inside its section, from the course curriculum.
+ * Only lectures are counted (not quizzes or assignments).
+ * @returns {Promise<string|null>} e.g. "Section 16, lesson 5"
+ */
+async function fetchSectionPosition() {
+  const courseId = getCourseId();
+  const lectureId = getLectureId();
+  if (!courseId || !lectureId) return null;
+
+  let url = `https://www.udemy.com/api-2.0/courses/${courseId}/subscriber-curriculum-items/?page_size=1000&fields[chapter]=object_index&fields[lecture]=object_index`;
+  let section = null;
+  let position = 0;
+
+  try {
+    while (url) {
+      const res = await fetch(url, { credentials: 'include' });
+      if (!res.ok) {
+        console.warn('[UTC] Curriculum API returned', res.status);
+        return null;
+      }
+      const data = await res.json();
+      for (const item of data.results || []) {
+        if (item._class === 'chapter') {
+          section = item.object_index;
+          position = 0;
+        } else if (item._class === 'lecture') {
+          position++;
+          if (String(item.id) === lectureId) {
+            return section ? `Section ${section}, lesson ${position}` : null;
+          }
+        }
+      }
+      url = data.next;
+    }
+  } catch (err) {
+    console.warn('[UTC] Curriculum API fetch failed', err);
+  }
+  return null;
+}
+
+/**
  * Fallback: read transcript from the sidebar DOM if already open.
  * @returns {string|null}
  */
@@ -329,7 +370,14 @@ async function handleCopyTranscript() {
     }
 
     const prefs = await loadPrefs();
-    const formattedText = formatTranscript(rawText, prefs, lessonTitle);
+    // The section position is only needed when the output shows the lesson title
+    let fullTitle = lessonTitle;
+    if (lessonTitle && (prefs.includeMetadata || prefs.format === 'json')) {
+      const position = await fetchSectionPosition();
+      if (position) fullTitle = `${lessonTitle} (${position})`;
+    }
+
+    const formattedText = formatTranscript(rawText, prefs, fullTitle);
     const success = await copyToClipboard(formattedText);
 
     if (success) {
