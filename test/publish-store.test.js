@@ -7,7 +7,7 @@ const assert = require('node:assert');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const { createJwt, publish } = require('../scripts/publish-store.js');
+const { createJwt, fetchStatus, publish } = require('../scripts/publish-store.js');
 
 const { privateKey, publicKey } = crypto.generateKeyPairSync('rsa', {
   modulusLength: 2048,
@@ -55,6 +55,24 @@ test('does not submit when the upload fails', async () => {
 test('fails on an HTTP error from the store', async () => {
   const store = fakeStore({ upload: { error: 'version not increased' } });
   await assert.rejects(store.run(), /version not increased/);
+});
+
+test('the status check only reads, with a read-only token', async () => {
+  const requests = [];
+  const fetchFn = async (url, options) => {
+    requests.push({ url, options });
+    const body = url.endsWith('/token') ? { access_token: 't' } : {
+      publishedItemRevisionStatus: { state: 'PUBLISHED', distributionChannels: [{ crxVersion: '1.0.1' }] },
+    };
+    return { ok: true, text: async () => JSON.stringify(body) };
+  };
+  const line = await fetchStatus({ key, publisherId: 'p', extensionId: 'e', fetchFn });
+  assert.strictEqual(line, 'published: PUBLISHED 1.0.1; submitted: none');
+  const claims = requests[0].options.body.get('assertion').split('.')[1];
+  assert.match(JSON.parse(Buffer.from(claims, 'base64url')).scope, /\.readonly$/);
+  assert.strictEqual(requests.length, 2);
+  assert.ok(requests[1].url.endsWith('/publishers/p/items/e:fetchStatus'));
+  assert.strictEqual(requests[1].options.method, undefined);
 });
 
 test('the ZIP holds every file the manifest and popup point to', () => {
