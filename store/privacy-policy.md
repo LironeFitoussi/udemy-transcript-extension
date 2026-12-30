@@ -1,26 +1,25 @@
 # Privacy Policy — Udemy Transcript Copier
 
-**Last updated: March 2026**
+**Last updated: December 2026**
 
 ## Summary
 
-Udemy Transcript Copier does not collect, store, or transmit any personal data. It operates entirely on your local device.
+Udemy Transcript Copier does not collect, store, or send any personal data to the developer or to third parties. Transcripts are processed on your device.
 
 ## Data Collection
 
 This extension collects **no data** of any kind. Specifically:
 
-- No transcript content is stored or sent anywhere
+- No transcript content is stored or sent anywhere; it goes only to your clipboard
 - No usage analytics or telemetry are collected
 - No personal information (name, email, account details) is accessed
-- No cookies are set or read
-- No network requests are made by this extension
+- No cookies are set or read by the extension
+- The only network requests go to Udemy (its API and its caption files), to fetch the lesson you are watching. Your browser sends your existing Udemy session with the API requests, as it does when you use the site
 
 ## Permissions Used
 
 | Permission | Purpose |
 |------------|---------|
-| `clipboard-write` | Write transcript text to your clipboard when you click the copy button |
 | `storage` | Save your copy format preference (plain/markdown/JSON) locally in Chrome |
 | `host_permissions` for `udemy.com` | Inject the copy button into Udemy lecture pages |
 
