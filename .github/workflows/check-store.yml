@@ -1,11 +1,19 @@
 name: Check store connection
 
-# Read-only: shows the versions the store has. Uploads and submits nothing.
+# Read-only towards the store. Every hour, and by hand: reports the review
+# status on a GitHub issue when it changes.
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *'
+  push:
+    branches: [claude/project-thread-daie8y] # temporary, removed before merge
 
 permissions:
   contents: read
+  issues: write
+
+concurrency: check-store
 
 jobs:
   status:
@@ -15,8 +23,9 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: node scripts/publish-store.js --status
+      - run: node scripts/notify-status.js
         env:
           CWS_SERVICE_ACCOUNT_KEY: ${{ secrets.CWS_SERVICE_ACCOUNT_KEY }}
           CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
           CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID }}
+          GITHUB_TOKEN: ${{ github.token }}

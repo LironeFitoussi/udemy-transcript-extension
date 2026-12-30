@@ -23,8 +23,12 @@ The store API cannot create a new item, so the first version is uploaded by hand
 
 Never commit the key file.
 
-To check the connection, run the **Check store connection** workflow in the
-Actions tab. It only reads, and shows the published and submitted versions.
+The **Check store connection** workflow runs every hour, and by hand from the
+Actions tab. It only reads from the store. When the published or submitted
+status changes (for example approved or rejected), it comments on the
+**Chrome Web Store status** issue and mentions the repository owner. GitHub
+turns off scheduled workflows after 60 days without repository activity; turn it
+back on in the Actions tab.
 
 ## Naming rules
 
